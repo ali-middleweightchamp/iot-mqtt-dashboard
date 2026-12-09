@@ -2,6 +2,7 @@
 import json
 import threading
 import time
+from collections import deque
 
 import config
 
@@ -30,10 +31,14 @@ class SensorStore:
     def __init__(self):
         self._lock = threading.Lock()
         self._data = {}
+        self._history = {}
 
     def update(self, topic, values):
         with self._lock:
-            self._data[topic] = {"values": dict(values), "updated": time.time()}
+            now = time.time()
+            self._data[topic] = {"values": dict(values), "updated": now}
+            self._history.setdefault(topic, deque(maxlen=config.HISTORY_SIZE)).append(
+                {"t": now, "values": dict(values)})
 
     def get(self, topic):
         with self._lock:
@@ -43,3 +48,7 @@ class SensorStore:
     def snapshot(self):
         with self._lock:
             return {t: {"values": dict(i["values"]), "updated": i["updated"]} for t, i in self._data.items()}
+
+    def history(self):
+        with self._lock:
+            return {t: list(h) for t, h in self._history.items()}

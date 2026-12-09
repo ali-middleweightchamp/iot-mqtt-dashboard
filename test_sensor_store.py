@@ -49,3 +49,13 @@ def test_store_snapshot_is_a_copy():
     store.update("arduino/knob", {"value": 1})
     store.snapshot()["arduino/knob"]["values"]["value"] = 99
     assert store.get("arduino/knob")["values"]["value"] == 1
+
+
+def test_history_is_recorded_and_capped(monkeypatch):
+    import config
+    monkeypatch.setattr(config, "HISTORY_SIZE", 3)
+    store = SensorStore()
+    for i in range(5):
+        store.update("arduino/knob", {"value": i})
+    values = [p["values"]["value"] for p in store.history()["arduino/knob"]]
+    assert values == [2, 3, 4]

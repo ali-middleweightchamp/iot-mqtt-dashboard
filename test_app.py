@@ -6,6 +6,7 @@ import app as app_module
 @pytest.fixture
 def client():
     app_module.store._data.clear()
+    app_module.store._history.clear()
     app_module.service.connected = False
     app_module.service.errors = 0
     return app_module.app.test_client()
@@ -38,3 +39,10 @@ def test_invalid_message_does_not_break_api(client):
     app_module.service.handle_message("arduino/thermo", b"junk")
     assert client.get("/api/status").get_json()["ignored_messages"] == 1
     assert client.get("/api/sensors").status_code == 200
+
+
+def test_history_api(client):
+    assert client.get("/api/history").get_json() == {}
+    app_module.service.handle_message("arduino/thermo", b'{"temperature":22.9,"humidity":37}')
+    body = client.get("/api/history").get_json()
+    assert body["arduino/thermo"][0]["values"]["temperature"] == 22.9

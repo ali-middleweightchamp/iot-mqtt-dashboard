@@ -12,3 +12,4 @@ TOPICS = [
     "arduino/movement",
     "arduino/buttons",
 ]
+HISTORY_SIZE = 120  # samples kept per topic for the charts
