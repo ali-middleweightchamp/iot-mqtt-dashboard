@@ -194,12 +194,17 @@ def publish(task):
     for command in (
         ["git", "add", *files],
         ["git", "commit", "-m", "RAG agent: " + task],
-        ["git", "push", "origin", GIT_BRANCH],
     ):
         code, _ = run(command)
         if code != 0:
             print("Git operation failed.")
             return
+    # Local mirror (used by the offline Jenkins job) always; GitHub when online.
+    run(["git", "push", "local", GIT_BRANCH])
+    code, _ = run(["git", "push", "origin", GIT_BRANCH])
+    if code != 0:
+        print("GitHub push failed (offline?). Pushed to the local mirror only.")
+        return
     print("Code pushed. Jenkins will detect the repository update.")
 
 

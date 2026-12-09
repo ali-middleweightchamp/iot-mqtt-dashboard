@@ -9,10 +9,16 @@ pipeline {
     }
     stages {
         stage('Checkout') { steps { checkout scm } }
+        stage('Base image') {
+            // Built once (needs internet only the first time), then reused offline.
+            steps {
+                sh 'docker image inspect iot-base:latest >/dev/null 2>&1 || docker build -f Dockerfile.base -t iot-base:latest .'
+            }
+        }
         stage('Syntax') {
             steps {
                 sh '''
-                    docker run --rm -v "$WORKSPACE:/app:ro" -w /app python:3.12-slim \
+                    docker run --rm --network none -v "$WORKSPACE:/app:ro" -w /app iot-base:latest \
                       sh -c 'PYTHONPYCACHEPREFIX=/tmp/pycache python -m py_compile *.py'
                 '''
             }
@@ -20,13 +26,12 @@ pipeline {
         stage('Test') {
             steps {
                 sh '''
-                    docker run --rm -v "$WORKSPACE:/app:ro" -w /app python:3.12-slim \
-                      sh -c 'pip install --no-cache-dir -r requirements.txt -r requirements-dev.txt &&
-                             python -m pytest -v -p no:cacheprovider'
+                    docker run --rm --network none -v "$WORKSPACE:/app:ro" -w /app iot-base:latest \
+                      python -m pytest -v -p no:cacheprovider
                 '''
             }
         }
-        stage('Build') { steps { sh 'docker build -t $IMAGE_NAME:$BUILD_NUMBER .' } }
+        stage('Build') { steps { sh 'docker build --network none -t $IMAGE_NAME:$BUILD_NUMBER .' } }
         stage('Deploy') {
             steps {
                 sh '''
