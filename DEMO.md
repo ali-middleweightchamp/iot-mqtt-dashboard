@@ -10,6 +10,7 @@
     cd ~/Desktop/Labs_Inha/pp/iot-mqtt-dashboard
     ./demo-offline.sh check   # broker OK?
     ./demo-offline.sh probe 30   # Task 1: topics, payloads (writes samples.json)
+    ./demo-offline.sh run        # local dashboard: http://127.0.0.1:5002/  (5000 is used by student-grade-manager)
 
 ## C. Development workflow (agent, fully local: Ollama + local git mirror)
     ./run-agent.sh            # type the development prompt, answer y to publish
